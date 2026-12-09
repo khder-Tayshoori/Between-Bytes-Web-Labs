@@ -33,7 +33,7 @@ Adding a workflow does not itself block direct pushes or failed merges. The conn
 A complete REST request body is provided in `.github/branch-protection.json`. An owner with GitHub CLI authenticated with administration rights can apply it with:
 
 ```bash
-gh api --method PUT repos/khdertaysh1/Between-Bytes-Web-Labs/branches/main/protection --input .github/branch-protection.json
+gh api --method PUT repos/khder-Tayshoori/Between-Bytes-Web-Labs/branches/main/protection --input .github/branch-protection.json
 ```
 
 This configuration requires PRs/checks but sets formal required approvals to **0** to avoid locking a single owner out of owner-authored PRs: GitHub does not let an author approve their own PR. Manual owner review/merge is the operating policy. If a separate trusted reviewer is available, require **1** approval and optionally Code Owner review; `.github/CODEOWNERS` declares ownership but does not enforce review by itself.

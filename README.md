@@ -43,7 +43,7 @@ SSRF وCSRF وCORS وOpen Redirect **مختبرات مستقلة**؛ لكل من
 ```bash
 pkg update
 pkg install python git
-git clone https://github.com/khdertaysh1/Between-Bytes-Web-Labs.git
+git clone https://github.com/khder-Tayshoori/Between-Bytes-Web-Labs.git
 cd Between-Bytes-Web-Labs
 python app.py --port 8002
 ```
