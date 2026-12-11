@@ -1,12 +1,12 @@
-# Hands-on workspace · 0.11.0
+# Hands-on workspace · 0.12.5
 
-The established visual design, explanations and nine-lab navigation remain. All 72 cases now have a workspace with typed fields, actual application POST history, replay, comparison, an HTTP editor, encoding tools and effect inspection. The case-header practice link jumps to the tools without changing the scenario hash.
+The established visual design, explanations and 13-lab navigation remain. All 101 cases now have a workspace with typed fields, actual GET and POST history, replay, comparison, an HTTP editor, encoding tools and effect inspection. The case-header practice link jumps to the tools without changing the scenario hash.
 
 ## Fields, requests and effects
 
-Edit field values and types, or omit fields entirely. A NoSQL password can be changed from string to JSON. Field submissions use the existing case engine; responses are not invented by the UI. Select one recorded POST to edit/replay, or two to compare their input and response. Replay performs the operation again and can mutate state. This history is not a full browser proxy: it records submissions from the case editors, while browser-practice requests have a separate server trace.
+Edit field values and types, or omit fields entirely. A NoSQL password can be changed from string to JSON. Field submissions use the existing case engine; responses are not invented by the UI. Select one recorded request to edit/replay, or two to compare their input and response. Replay performs the operation again and can mutate state. This history is not a full browser proxy: it records submissions from the case editors, while browser-practice requests have a separate server trace.
 
-The HTTP editor accepts the current case’s POST route and variant, Content-Type, and X-Forwarded-For in rate-limit exercises. It cannot spoof browser-managed Cookie or Origin, or send requests to arbitrary targets. Wrong input and content types retain actual error statuses. URL/HTML/Base64 encoding tools can apply transformed text to a selected field; Base64 supports UTF-8.
+The HPP editor uses a local GET query. For other cases the HTTP editor accepts the current case’s POST route and variant, Content-Type, and X-Forwarded-For in rate-limit exercises. It cannot spoof browser-managed Cookie or Origin, or send requests to arbitrary targets. Wrong input and content types retain actual error statuses. URL/HTML/Base64 encoding tools can apply transformed text to a selected field; Base64 supports UTF-8.
 
 XSS inspection uses an actual isolated-frame DOM snapshot and execution/error messages. The URL case inspects href policy only. Payment uses persisted order/ledger/entitlement state, access control exposes actor/resource ownership, and rate-limit results distinguish 401 verification failures from 429 throttling. SSRF transport and redirect navigation remain closed models with explicit traces and destination decisions.
 

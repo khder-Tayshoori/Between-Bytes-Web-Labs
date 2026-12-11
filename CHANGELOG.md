@@ -1,3 +1,10 @@
+# v0.12.5 · Five classroom exercises · 2026-12-12
+
+- Integrate #3, #4, #5, #6 and #8 on the renamed owner's main: 13 rooms, 101 open cases. Code and Uploads now have seven cases each. The individual weekly proposals started from the same 96-case catalog; earlier version labels in their audit notes describe those snapshots.
+- Code: retain ordered local GET fields, token signature and expiry validation with a public fixture key, finite-number checks, and JSON member consistency. Uploads: enforce the decoded byte quota before changing in-memory state.
+- Include progressive hints, local request history and manual evidence checks. Viewing hints or comparisons does not count as completion.
+- Combine all five HTTP status contracts, interaction tests and mobile checks. Retain the existing CI, dependency versions, loopback scope and bilingual layout. Exercise guides include sources and limitations; all additions are original MIT work.
+
 # v0.12.0 · Resource and identity labs
 
 - Add four independent six-case rooms: uploads, path traversal, disclosure, recovery/sessions. Total: 13 rooms, 96 cases.

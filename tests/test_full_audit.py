@@ -62,11 +62,11 @@ class FullHTTPAudit(unittest.TestCase):
                 elif group in {'ssrf','redirect'}:expected=(200,200,403)
                 elif group=='csrf':expected=(200,200,405 if id=='csrf-get' else 415 if id=='csrf-content-type' else 403)
                 elif group=='cors':expected=(200,200,200)
-                elif group=='upload':expected=(201,201,403 if id in {'upload-path','upload-overwrite'} else 415)
+                elif group=='upload':expected=(201,201,403 if id in {'upload-path','upload-overwrite'} else 413 if id=='upload-decoded-size' else 415)
                 elif group=='traversal':expected=(200,200,403)
                 elif group=='disclosure':expected=(200,200,200 if id=='disclosure-apikey' else 404)
                 elif group=='authentication':expected=(200,200,403 if id=='authentication-mfa' else 401)
-                else:expected=(200,200,{'code-sqli':200,'code-nosql':422,'code-template':200,'code-redirect':403,'code-ssrf':403}[id])
+                else:expected=(200,200,{'code-hpp':400,'code-token-signature':401,'code-nonfinite':422,'code-json-duplicates':422,'code-sqli':200,'code-nosql':422,'code-template':200,'code-redirect':403,'code-ssrf':403}[id])
                 self.assertEqual((weak,normal,fixed),expected)
                 if fixed>=400:
                     self.assertIn('error',fixed_body);self.assertIsInstance(fixed_body['error']['code'],str)
@@ -83,7 +83,7 @@ class FullHTTPAudit(unittest.TestCase):
                 if group=='xss':
                     self.assertIn('preview_url',fixed_body['data']);url=fixed_body['data']['preview_url']
                     r=self.client.open(self.base+url);document=r.read();r.close();self.assertEqual(r.code,200);self.assertIn("sandbox allow-scripts",r.headers['Content-Security-Policy']);self.assertNotIn('allow-same-origin',r.headers['Content-Security-Policy'])
-        self.assertEqual(len(seen),96)
+        self.assertEqual(len(seen),101)
 
     def test_missing_unknown_and_malformed_inputs_for_every_case(self):
         for case in CATALOG:
@@ -95,7 +95,7 @@ class FullHTTPAudit(unittest.TestCase):
         for raw in (b'{',b'{"query":"a","query":"b"}',b'{"query":NaN}',b'{"query":Infinity}',b'{"query":"\\ud800"}'):
             status,body,_=self.call('/academy/api/code/code-sqli/fixed',raw=raw,headers={'Content-Type':'application/json'})
             self.assertEqual(status,400);self.assertIn('error',body)
-        status,body,_=self.call('/academy/api/code/code-sqli/fixed',raw=b'x'*4097,headers={'Content-Type':'application/json'})
+        status,body,_=self.call('/academy/api/code/code-sqli/fixed',raw=b'x'*40101,headers={'Content-Type':'application/json'})
         self.assertEqual(status,413);self.assertEqual(body['error']['code'],'body_too_large')
 
     def test_credentials_queries_missing_resources_and_reference_types(self):
