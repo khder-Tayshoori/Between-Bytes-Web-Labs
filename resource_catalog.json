@@ -1202,5 +1202,324 @@
         }
       ]
     }
+  },
+  {
+    "id": "code-hpp",
+    "group": "code",
+    "title": {
+      "ar": "تكرار المعامل واختلاف التفسير · HPP",
+      "en": "Duplicate parameters and parser disagreement · HPP"
+    },
+    "level": "intermediate",
+    "normal": {
+      "query_string": "owner=alice&tag=training"
+    },
+    "attack": {
+      "query_string": "owner=alice&owner=bob&tag=training"
+    },
+    "cause": {
+      "ar": "طبقة التحقق تعتمد أول owner، بينما خدمة المستندات تعتمد آخر owner من الاستعلام نفسه.",
+      "en": "Validation authorizes the first owner while document lookup uses the last owner from the same query."
+    },
+    "fix": {
+      "ar": "حدّد أن owner مفرد، وارفض تكراره بعد فك الترميز قبل البحث. مرّر الهوية المتحققة نفسها للخدمة، وطبّق صلاحيات المورد مستقلاً. تكرار tag المسموح ليس ثغرة بحد ذاته.",
+      "en": "Define owner as a singleton, reject duplicates after decoding before lookup, and pass the same validated identity downstream. Also enforce resource authorization. Repeated allowed tags alone are not a vulnerability."
+    },
+    "lesson": {
+      "story": {
+        "ar": "في Northstar Documents أنت alice وتبحث عن تقريرك. عدّل query_string بيدك ثم أرسل GET فعلياً. الواجهة تحافظ على تكرار المعامل وترتيبه بدلاً من تحويله إلى كائن يفقد التكرار. هدفك معرفة هل طبقة التحقق وخدمة المستندات تختاران المالك نفسه؛ تقارير bob وcarol بيانات وهمية داخل الخادم.",
+        "en": "In Northstar Documents you are Alice looking up your own report. Edit query_string and send an actual GET. The workspace preserves duplicate keys and order rather than collapsing them into an object. Determine whether validation and document lookup choose the same owner. Bob and Carol have synthetic private reports."
+      },
+      "interpretation": {
+        "ar": "ابدأ بالطلب السليم في المُصلحة: 200 وسجل alice. جرّب owner=bob وحده: 403 في النسختين. أضف owner ثانياً بعد alice وقارن validation_owner مع downstream_owner وrecords. الضعيفة قد تعيد تقرير bob بـ200؛ المُصلحة ترفض التكرار بـ400 ورمز ambiguous_owner دون إعادة أي مستند. اعكس الترتيب ثم جرّب تكرار tag فقط لتفهم الفرق بين غموض حقل الصلاحية ومجموعة قيم مسموحة.",
+        "en": "Start with the fixed control: HTTP 200 and Alice’s record. owner=bob alone returns 403 in both variants. Add a second owner after Alice and compare validation_owner, downstream_owner and records. Vulnerable may return Bob’s report with 200; fixed returns 400 ambiguous_owner with no document. Reverse the order, then repeat tag alone to distinguish an ambiguous authorization field from a permitted collection."
+      },
+      "bad_code": "pairs = parse_qsl(raw_query)\nauthorize(first_value(pairs, \"owner\"))\nreturn document_for(last_value(pairs, \"owner\"))",
+      "fixed_code": "owners = decoded_values(pairs, \"owner\")\nrequire(len(owners) == 1)  # 400 before lookup\nrequire(owners[0] == session.actor)  # 403\nreturn authorized_document_for(owners[0])",
+      "steps": [
+        {
+          "ar": "أرسل owner واحداً لحسابك، ثم جرّب حساباً آخر وحده وسجّل الفرق.",
+          "en": "Send your own owner once, then another owner once; record the difference."
+        },
+        {
+          "ar": "عدّل الاستعلام بإضافة owner ثانٍ، وجرّب عكس ترتيب القيم.",
+          "en": "Add a second owner and try reversing the value order."
+        },
+        {
+          "ar": "أعد الاستعلام نفسه في المُصلحة، ثم جرّب تكرار tag فقط وافحص الدليل.",
+          "en": "Replay the identical query against fixed, then repeat only tag and inspect evidence."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "افحص قائمة parameters المرتبة. هل تظهر كل القيم أم قيمة واحدة فقط؟",
+          "en": "Inspect the ordered parameters. Are all values retained?"
+        },
+        {
+          "ar": "قارن أول owner بآخره، ثم اربط كل واحد بخطوة التحقق أو البحث.",
+          "en": "Compare the first and last owner, then map each to validation or lookup."
+        },
+        {
+          "ar": "ابدأ بـowner=alice ثم أضف owner=bob. اعكس الترتيب لتختبر فرضيتك؛ تكرار tag لا يغيّر المالك.",
+          "en": "Start with owner=alice and append owner=bob. Reverse them to test your hypothesis; repeating tag does not change ownership."
+        }
+      ]
+    }
+  },
+  {
+    "id": "code-token-signature",
+    "group": "code",
+    "title": {
+      "ar": "فك ترميز الرمز دون التحقق من توقيعه",
+      "en": "Decoding a token without verifying its signature"
+    },
+    "level": "intermediate",
+    "normal": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjIwMDAwMDM2MDAsInJvbGUiOiJ2aWV3ZXIiLCJzdWIiOiJhbGljZSJ9.IVm7HFna3fvE_gHw-2ocRdWnITWdju7QpWCoVC3Ks1M"
+    },
+    "attack": {
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjIwMDAwMDM2MDAsInJvbGUiOiJhZG1pbiIsInN1YiI6ImFsaWNlIn0.invalid-signature"
+    },
+    "cause": {
+      "ar": "التطبيق يقرأ الدور من حمولة Base64url دون التأكد من سلامة التوقيع. الترميز ليس إثبات هوية.",
+      "en": "The application reads the role from base64url claims without verifying integrity. Encoding is not authentication."
+    },
+    "fix": {
+      "ar": "قيّد الخوارزمية وتحقق من التوقيع والصلاحية قبل استخدام أي ادعاء. استخدم مكتبة موثوقة ومفاتيح سرية في الإنتاج؛ مفتاح المختبر معلن عمداً.",
+      "en": "Allowlist the algorithm and verify integrity and expiry before using claims. Use a vetted library and secret keys in production; the lab key is deliberately public."
+    },
+    "lesson": {
+      "story": {
+        "ar": "أنت alice في لوحة تقارير Northstar. الرمز السليم يمنح دور viewer. انسخه إلى أداة الترميز وافحص جزء الحمولة، ثم عدّل role إلى admin وأعد ترميز الحمولة مع إبقاء التوقيع القديم. جرّب الرمز بنفسك؛ لا توجد حسابات أو مفاتيح حقيقية هنا.",
+        "en": "You are Alice in the Northstar reporting panel. The normal token grants viewer access. Inspect its payload using the encoding tool, change role to admin and re-encode the payload while retaining the old signature. Submit your edited token; all accounts and keys are synthetic."
+      },
+      "interpretation": {
+        "ar": "قارن effective_role وadmin_panel وsignature_verified. قبول الضعيفة لدور admin مع توقيع غير صحيح يثبت خطأ التحقق المحلي؛ المُصلحة تعيد 401 دون دور أو صلاحية. الطلب السليم يجب أن يبقى 200. الساعة ومفتاح التوقيع ثابتان لأجل التعليم، ولا تحاكي التجربة نظام هوية إنتاجياً.",
+        "en": "Compare effective_role, admin_panel and signature_verified. Vulnerable accepting admin with invalid integrity demonstrates the local verification flaw; fixed returns 401 with no role or privilege. The valid control remains 200. Time and signing key are fixed fixtures, not production identity infrastructure."
+      },
+      "bad_code": "claims = decode_base64url(token.payload)\nrole = claims[\"role\"]",
+      "fixed_code": "require(algorithm == \"HS256\")\nrequire(verify_signature(token))\nrequire(expiry > trusted_time)\nrole = verified_claims[\"role\"]",
+      "steps": [
+        {
+          "ar": "افحص الرمز السليم وسجّل دور viewer في المُصلحة.",
+          "en": "Inspect the normal token and record viewer in fixed."
+        },
+        {
+          "ar": "عدّل الحمولة وأبق التوقيع القديم ثم أرسل الرمز إلى الضعيفة.",
+          "en": "Edit claims, retain the old signature and send to vulnerable."
+        },
+        {
+          "ar": "أعد الرمز نفسه إلى المُصلحة، وقارن الرفض والاستخدام السليم.",
+          "en": "Replay the same token to fixed and compare rejection and valid use."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "أجزاء الرمز مفصولة بنقطتين؛ الجزء الأوسط يحتوي الادعاءات.",
+          "en": "The token has three dot-separated segments; the middle contains claims."
+        },
+        {
+          "ar": "Base64url يستخدم - و_ بدلاً من + و/؛ أضف padding عند الحاجة للفك.",
+          "en": "Base64url uses -/_ instead of +/; add padding as needed when decoding."
+        },
+        {
+          "ar": "غيّر role فقط وأبق التوقيع كما كان؛ هل يظل signature_verified صحيحاً؟",
+          "en": "Change only role and retain the signature. Does signature_verified stay true?"
+        }
+      ]
+    }
+  },
+  {
+    "id": "upload-decoded-size",
+    "group": "upload",
+    "level": "intermediate",
+    "title": {
+      "ar": "حجم الملف بعد فك الترميز",
+      "en": "Decoded upload size"
+    },
+    "normal": {
+      "filename": "sample.bin",
+      "content_type": "application/octet-stream",
+      "content": "QUFBQUFBQUE="
+    },
+    "attack": {
+      "filename": "sample.bin",
+      "content_type": "application/octet-stream",
+      "content": "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB"
+    },
+    "cause": {
+      "ar": "حد جسم HTTP لا يضمن تطبيق حصة الملف داخل التطبيق.",
+      "en": "An HTTP body limit does not enforce the application file quota."
+    },
+    "fix": {
+      "ar": "فك الترميز ضمن حد مسبق ثم قارن عدد البايتات بالحصة قبل الحفظ. حد HTTP يبقى مطلوباً لحماية الذاكرة.",
+      "en": "Bound encoded input, decode, then enforce the byte quota before storage. Keep an HTTP limit to protect memory."
+    },
+    "lesson": {
+      "story": {
+        "ar": "خدمة Northstar تقبل عينة ثنائية باسم sample.bin عبر Base64. حصة الملف 32 بايتاً، بينما يسمح الطلب بنص أكبر. المطلوب إثبات غياب التحقق من الحصة دون إرسال ملف ضخم أو لمس القرص.",
+        "en": "Northstar accepts sample.bin as Base64 with a 32-byte file quota. The request permits larger text. Prove the missing quota check without large files or disk writes."
+      },
+      "interpretation": {
+        "ar": "قارن decoded_bytes وquota_bytes وaccepted. الضعيفة تحفظ 33 بايتاً وتعيد 201؛ المصلحة ترفض بـ413 ولا تزيد revision. جرّب 32 بايتاً في المصلحة: يجب قبولها. هذه تجربة حصة وفك ترميز حقيقي، وليست فك ضغط أو تحققاً من الصور.",
+        "en": "Compare decoded_bytes, quota_bytes and accepted. Vulnerable stores 33 bytes with 201; fixed returns 413 without increasing revision. Test exactly 32 bytes: fixed must accept. This is real decoding with a synthetic quota, not decompression or image validation."
+      },
+      "bad_code": "decoded = decode_bounded(body.content); store(decoded)",
+      "fixed_code": "decoded = decode_bounded(body.content); require(len(decoded) <= 32); store(decoded)",
+      "steps": [
+        {
+          "ar": "أرسل الطلب السليم في المصلحة وسجل طول النص وطول البيانات بعد فكها.",
+          "en": "Send the fixed control; record encoded and decoded lengths."
+        },
+        {
+          "ar": "اكتب 33 حرف A في أداة Base64 وانقل الناتج إلى content. أرسله في الضعيفة ثم المصلحة.",
+          "en": "Encode 33 A characters with the Base64 tool and put the result in content. Send to vulnerable then fixed."
+        },
+        {
+          "ar": "اختبر 32 و34 بايتاً ثم Base64 غير صالح. نزّل الدليل وقارن الحالات؛ مشاهدة المقارنة وحدها لا تكمل التمرين.",
+          "en": "Test 32 and 34 bytes, then invalid Base64. Export evidence and compare outcomes; viewing the comparison alone never completes the exercise."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "المقياس هو حجم البيانات الثنائية، لا عدد حروف النص المنقول.",
+          "en": "Measure decoded bytes, not transport text characters."
+        },
+        {
+          "ar": "اكتب A مكررة 33 مرة ثم استخدم Base64؛ لا تستخدم ملفاً حقيقياً.",
+          "en": "Encode 33 A characters with Base64; no real file is needed."
+        },
+        {
+          "ar": "الدليل يحتاج 201 في الضعيفة و413 لنفس المدخل في المصلحة، مع طلب سليم مقبول بعد الإصلاح.",
+          "en": "Collect vulnerable 201 and fixed 413 for identical input, plus an accepted fixed control."
+        }
+      ]
+    }
+  },
+  {
+    "id": "code-nonfinite",
+    "group": "code",
+    "level": "intermediate",
+    "title": {
+      "ar": "قيمة غير عددية تتجاوز المقارنة",
+      "en": "Non-finite amount validation"
+    },
+    "normal": {
+      "amount": "25"
+    },
+    "attack": {
+      "amount": "NaN"
+    },
+    "cause": {
+      "ar": "القيمة NaN لا تصبح أصغر من الصفر ولا أكبر من الحد؛ المقارنتان وحدهما غير كافيتين.",
+      "en": "NaN is neither below zero nor above the limit; range comparisons alone are insufficient."
+    },
+    "fix": {
+      "ar": "ارفض القيم غير المنتهية قبل المقارنة. التطبيق المالي الحقيقي يحتاج وحدات صحيحة أو Decimal وسياسة دقة وحدوداً واضحة.",
+      "en": "Reject non-finite values before range checks. Real finance also needs integer units or Decimal with explicit precision and bounds."
+    },
+    "lesson": {
+      "story": {
+        "ar": "تقبل خدمة Northstar مبلغ عرض سعر بين صفر و100 كنص. جرّب مبلغاً عادياً ثم قيمة خاصة يفهمها محلل الأعداد. المطلوب إثبات أن التحويل الناجح إلى float لا يعني مبلغاً صالحاً. لا توجد أموال أو دفعات حقيقية.",
+        "en": "Northstar accepts a quote amount from zero to 100 as text. Try a normal number, then a special value recognized by the numeric parser. Show why successful float conversion does not establish a valid amount. No funds or real payments exist."
+      },
+      "interpretation": {
+        "ar": "اقرأ accepted وfinite وparsed_amount. الضعيفة تقبل NaN بـ200؛ المصلحة ترفضها بـ422. المبلغ 25 يعمل في المصلحة. هذا سلوك float فعلي ضمن عرض سعر وهمي؛ لا يثبت خللاً في بوابة دفع.",
+        "en": "Inspect accepted, finite and parsed_amount. Vulnerable accepts NaN with 200; fixed rejects it with 422. A normal 25 remains accepted. Actual float behavior is used in a synthetic quote; this establishes no payment-gateway flaw."
+      },
+      "bad_code": "value=float(amount); accept(not(value<0 or value>100))",
+      "fixed_code": "value=float(amount); require(isfinite(value) and 0<=value<=100)",
+      "steps": [
+        {
+          "ar": "نفّذ 25 في المصلحة وقارنها بالحدين 0 و100.",
+          "en": "Send 25 to fixed, then test boundaries 0 and 100."
+        },
+        {
+          "ar": "غيّر amount إلى NaN وأرسل المدخل نفسه في النسختين؛ راقب finite.",
+          "en": "Set amount to NaN and send identical input to both variants; inspect finite."
+        },
+        {
+          "ar": "جرّب Infinity و-1 و101 ونصاً غير عددي. فسّر الفرق، ثم نزّل دليل الطلبات. مشاهدة المقارنة وحدها لا تمنح الإنجاز.",
+          "en": "Try Infinity, -1, 101 and nonnumeric text. Explain the differences and export evidence. Viewing comparison alone does not complete the exercise."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "التحويل إلى عدد خطوة مستقلة عن التحقق من صلاحيته.",
+          "en": "Parsing and validating a number are separate steps."
+        },
+        {
+          "ar": "جرّب النص NaN بالحروف نفسها، ثم اقرأ finite.",
+          "en": "Try the exact text NaN, then inspect finite."
+        },
+        {
+          "ar": "اجمع قبول NaN في الضعيفة ورفض النص نفسه في المصلحة وطلب 25 المقبول بعد الإصلاح.",
+          "en": "Collect weak acceptance of NaN, matching fixed denial, and a valid fixed control with 25."
+        }
+      ]
+    }
+  },
+  {
+    "id": "code-json-duplicates",
+    "group": "code",
+    "level": "intermediate",
+    "title": {
+      "ar": "مفتاح JSON مكرر بين التحقق والتنفيذ",
+      "en": "Duplicate JSON members across validation and use"
+    },
+    "normal": {
+      "document": "{\"mode\":\"preview\"}"
+    },
+    "attack": {
+      "document": "{\"mode\":\"preview\",\"mode\":\"commit\"}"
+    },
+    "cause": {
+      "ar": "يقرأ المدقق أول قيمة للمفتاح، بينما يحتفظ المستهلك بآخر قيمة. بذلك يختلف ما جرى التحقق منه عما استُخدم.",
+      "en": "The validator reads the first member, while the consumer keeps the last. The validated value differs from the value used."
+    },
+    "fix": {
+      "ar": "ارفض المفاتيح المكررة ثم تحقق من مخطط واحد واستخدم الكائن نفسه. هذا الإصلاح لمستند مسطح صغير؛ لا يغطي جميع المحللات أو الأنظمة الوسيطة.",
+      "en": "Reject duplicate members, validate one schema and use that same object. This flat bounded exercise does not cover every parser or intermediary."
+    },
+    "lesson": {
+      "story": {
+        "ar": "خدمة Northstar تسمح بمعاينة تغيير فقط. أرسل مستند JSON داخل الحقل document، ثم جرّب تكرار mode. راقب هل تبقى العملية معاينة أم تزداد revision في الذاكرة رغم أن المدقق رأى preview. لا توجد خدمة أو بيانات حقيقية.",
+        "en": "Northstar permits previewing a change only. Submit JSON inside document, then repeat mode. Observe whether the operation stays a preview or increments the in-memory revision even though validation saw preview. No real services or records are involved."
+      },
+      "interpretation": {
+        "ar": "اقرأ validator_mode وconsumer_mode وoperation_applied وrevision. الضعيفة تقرأ preview أولاً ثم تنفذ commit الأخيرة. المصلحة ترفض التكرار بـ422 قبل تغيير الحالة، ويعمل المستند الوحيد preview بـ200. ترتيب المفاتيح جزء من الدليل.",
+        "en": "Inspect validator_mode, consumer_mode, operation_applied and revision. Weak validates the first preview then applies the last commit. Fixed rejects duplicates with 422 before mutation; single preview remains 200. Member order is part of the evidence."
+      },
+      "bad_code": "validate(pairs[0]); consume(dict(pairs))",
+      "fixed_code": "reject_duplicate_names(pairs); validate_and_consume_one_object(pairs)",
+      "steps": [
+        {
+          "ar": "نفّذ مستند preview الوحيد في المصلحة وسجّل revision.",
+          "en": "Send single preview to fixed and record revision."
+        },
+        {
+          "ar": "اكتب mode مرتين: preview ثم commit. أرسل النص نفسه في الضعيفة والمصلحة وقارن الأثر.",
+          "en": "Write mode twice: preview then commit. Send identical text to both variants and compare effects."
+        },
+        {
+          "ar": "اعكس الترتيب وجرّب commit وحيدة ومفتاحاً مجهولاً. نزّل الدليل واشرح سبب اختلاف النتائج. مشاهدة المقارنة وحدها لا تكمل التحدي.",
+          "en": "Reverse the order, try a single commit and an unknown key. Export evidence and explain the differences. Viewing comparison alone never completes the challenge."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "لا تحوّل النص إلى كائن في المحرر؛ التكرار موجود داخل النص document.",
+          "en": "Keep document as text; duplicate members must survive inside that string."
+        },
+        {
+          "ar": "ابدأ بـpreview ثم كرر المفتاح بالقيمة commit.",
+          "en": "Start with preview, then repeat the key with commit."
+        },
+        {
+          "ar": "أثبت زيادة revision في الضعيفة ورفض النص نفسه في المصلحة مع نجاح preview السليمة.",
+          "en": "Show weak revision increase, matching fixed denial and a valid fixed preview."
+        }
+      ]
+    }
   }
 ]

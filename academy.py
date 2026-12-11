@@ -3,6 +3,10 @@ from collections import defaultdict, deque
 from commerce import execute as checkout_execute, provider_signature
 from request_security import execute as request_execute, GROUPS as REQUEST_GROUPS
 from resource_labs import execute as resource_execute, GROUPS as RESOURCE_GROUPS
+import math
+from json_members_lab import execute as json_members_execute
+from token_lab import execute as token_execute
+from query_lab import execute as query_execute
 import html
 import hashlib
 import ipaddress
@@ -81,7 +85,11 @@ class Academy:
             raise ValueError('Missing required fields: '+', '.join(sorted(required-set(data))))
         state = self.states.setdefault((case, mode), {})
         fixed = mode == 'fixed'
-        if CASES[case]['group'] in RESOURCE_GROUPS:
+        if case == 'code-hpp':
+            result = query_execute(fixed, data['query_string'])
+        elif case == 'code-token-signature':
+            result = token_execute(fixed, data['token'])
+        elif CASES[case]['group'] in RESOURCE_GROUPS:
             result = resource_execute(case, CASES[case]['group'], fixed, data, state)
         elif CASES[case]['group'] in REQUEST_GROUPS:
             result = request_execute(case, CASES[case]['group'], fixed, data, state)
@@ -104,6 +112,8 @@ class Academy:
                       'impact': False, 'protected': False, 'legitimate': False,
                       'source': 'fragment' if case == 'xss-dom-fragment' else 'search' if case == 'xss-dom-query' else 'stored comment' if case == 'xss-stored' else 'value',
                       'value': value}
+        elif case == 'code-json-duplicates':
+            result = json_members_execute(fixed, text(data, 'document'), state)
         else:
             result = self.code(case[5:], fixed, data)
         result.update(case=case, mode=mode, synthetic=True)
@@ -212,6 +222,19 @@ class Academy:
 
     def code(self, kind, fixed, d):
         impact = False; protected = False; legitimate = False; result = None
+        if kind == 'nonfinite':
+            raw = text(d, 'amount')
+            try: value = float(raw)
+            except ValueError:
+                return dict(status=422, data={'accepted':False}, error_code='invalid_number', impact=False, protected=False, legitimate=False)
+            finite = math.isfinite(value)
+            accepted = not (value < 0 or value > 100) and (finite or not fixed)
+            return dict(status=200 if accepted else 422,
+                        data={'accepted':accepted, 'parsed_amount':str(value), 'finite':finite,
+                              'model':'real Python float comparisons; synthetic quote only, no funds or external payment'},
+                        **({} if accepted else {'error_code':'invalid_amount'}),
+                        impact=accepted and not finite, protected=fixed and not finite,
+                        legitimate=fixed and accepted)
         if kind == 'sqli':
             query = text(d,'query')
             # Genuine SQLite parser, but only two synthetic rows in a new in-memory database.
