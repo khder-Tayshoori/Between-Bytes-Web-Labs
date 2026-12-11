@@ -3,6 +3,7 @@ from collections import defaultdict, deque
 from commerce import execute as checkout_execute, provider_signature
 from request_security import execute as request_execute, GROUPS as REQUEST_GROUPS
 from resource_labs import execute as resource_execute, GROUPS as RESOURCE_GROUPS
+from json_members_lab import execute as json_members_execute
 import html
 import hashlib
 import ipaddress
@@ -104,6 +105,8 @@ class Academy:
                       'impact': False, 'protected': False, 'legitimate': False,
                       'source': 'fragment' if case == 'xss-dom-fragment' else 'search' if case == 'xss-dom-query' else 'stored comment' if case == 'xss-stored' else 'value',
                       'value': value}
+        elif case == 'code-json-duplicates':
+            result = json_members_execute(fixed, text(data, 'document'), state)
         else:
             result = self.code(case[5:], fixed, data)
         result.update(case=case, mode=mode, synthetic=True)

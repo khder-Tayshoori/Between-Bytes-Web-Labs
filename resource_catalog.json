@@ -1202,5 +1202,68 @@
         }
       ]
     }
+  },
+  {
+    "id": "code-json-duplicates",
+    "group": "code",
+    "level": "intermediate",
+    "title": {
+      "ar": "مفتاح JSON مكرر بين التحقق والتنفيذ",
+      "en": "Duplicate JSON members across validation and use"
+    },
+    "normal": {
+      "document": "{\"mode\":\"preview\"}"
+    },
+    "attack": {
+      "document": "{\"mode\":\"preview\",\"mode\":\"commit\"}"
+    },
+    "cause": {
+      "ar": "يقرأ المدقق أول قيمة للمفتاح، بينما يحتفظ المستهلك بآخر قيمة. بذلك يختلف ما جرى التحقق منه عما استُخدم.",
+      "en": "The validator reads the first member, while the consumer keeps the last. The validated value differs from the value used."
+    },
+    "fix": {
+      "ar": "ارفض المفاتيح المكررة ثم تحقق من مخطط واحد واستخدم الكائن نفسه. هذا الإصلاح لمستند مسطح صغير؛ لا يغطي جميع المحللات أو الأنظمة الوسيطة.",
+      "en": "Reject duplicate members, validate one schema and use that same object. This flat bounded exercise does not cover every parser or intermediary."
+    },
+    "lesson": {
+      "story": {
+        "ar": "خدمة Northstar تسمح بمعاينة تغيير فقط. أرسل مستند JSON داخل الحقل document، ثم جرّب تكرار mode. راقب هل تبقى العملية معاينة أم تزداد revision في الذاكرة رغم أن المدقق رأى preview. لا توجد خدمة أو بيانات حقيقية.",
+        "en": "Northstar permits previewing a change only. Submit JSON inside document, then repeat mode. Observe whether the operation stays a preview or increments the in-memory revision even though validation saw preview. No real services or records are involved."
+      },
+      "interpretation": {
+        "ar": "اقرأ validator_mode وconsumer_mode وoperation_applied وrevision. الضعيفة تقرأ preview أولاً ثم تنفذ commit الأخيرة. المصلحة ترفض التكرار بـ422 قبل تغيير الحالة، ويعمل المستند الوحيد preview بـ200. ترتيب المفاتيح جزء من الدليل.",
+        "en": "Inspect validator_mode, consumer_mode, operation_applied and revision. Weak validates the first preview then applies the last commit. Fixed rejects duplicates with 422 before mutation; single preview remains 200. Member order is part of the evidence."
+      },
+      "bad_code": "validate(pairs[0]); consume(dict(pairs))",
+      "fixed_code": "reject_duplicate_names(pairs); validate_and_consume_one_object(pairs)",
+      "steps": [
+        {
+          "ar": "نفّذ مستند preview الوحيد في المصلحة وسجّل revision.",
+          "en": "Send single preview to fixed and record revision."
+        },
+        {
+          "ar": "اكتب mode مرتين: preview ثم commit. أرسل النص نفسه في الضعيفة والمصلحة وقارن الأثر.",
+          "en": "Write mode twice: preview then commit. Send identical text to both variants and compare effects."
+        },
+        {
+          "ar": "اعكس الترتيب وجرّب commit وحيدة ومفتاحاً مجهولاً. نزّل الدليل واشرح سبب اختلاف النتائج. مشاهدة المقارنة وحدها لا تكمل التحدي.",
+          "en": "Reverse the order, try a single commit and an unknown key. Export evidence and explain the differences. Viewing comparison alone never completes the challenge."
+        }
+      ],
+      "hints": [
+        {
+          "ar": "لا تحوّل النص إلى كائن في المحرر؛ التكرار موجود داخل النص document.",
+          "en": "Keep document as text; duplicate members must survive inside that string."
+        },
+        {
+          "ar": "ابدأ بـpreview ثم كرر المفتاح بالقيمة commit.",
+          "en": "Start with preview, then repeat the key with commit."
+        },
+        {
+          "ar": "أثبت زيادة revision في الضعيفة ورفض النص نفسه في المصلحة مع نجاح preview السليمة.",
+          "en": "Show weak revision increase, matching fixed denial and a valid fixed preview."
+        }
+      ]
+    }
   }
 ]

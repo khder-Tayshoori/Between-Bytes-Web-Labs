@@ -1,3 +1,8 @@
+# 0.12.5 — proposed 2026-12-12
+
+- Add bounded duplicate-JSON-member exercise with real parsing, in-memory effect, unchanged fixed state, manual matching evidence and authored progressive hints. 97 cases/13 rooms.
+- Refresh stale 72-case guidance, preserve owner-rename PR #7, pending exercises and current design. Publication unverified. Original MIT additions with RFC 8259 attribution.
+
 # v0.12.0 · Resource and identity labs
 
 - Add four independent six-case rooms: uploads, path traversal, disclosure, recovery/sessions. Total: 13 rooms, 96 cases.
