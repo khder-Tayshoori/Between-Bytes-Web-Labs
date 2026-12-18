@@ -1,3 +1,9 @@
+# 2026-12-19 · Release/deployment baseline
+
+- Record the post-PR-#9 baseline: v0.12.5, 13 rooms and 101 cases.
+- Clarify that no public deployment URL is documented and GitHub Pages is disabled; do not claim a deployment delay or public-site test.
+- No code, exercise, CI or branch-protection changes; see docs/review-2026-12-19.md.
+
 # v0.12.5 · Five classroom exercises · 2026-12-12
 
 - Integrate #3, #4, #5, #6 and #8 on the renamed owner's main: 13 rooms, 101 open cases. Code and Uploads now have seven cases each. The individual weekly proposals started from the same 96-case catalog; earlier version labels in their audit notes describe those snapshots.
